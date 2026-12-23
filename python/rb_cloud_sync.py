@@ -22,6 +22,8 @@ from typing import List, Dict, Optional, Tuple
 AUDIO_PREFIXES = ('vrin', 'vrout', 'radio')
 DEFAULT_PLAYBACK_FOLDER = '/opt/stratux/www/playback'
 DEFAULT_SOURCE_FOLDER = '/var/log'
+# A flight log with this file next to it (<name>.sqlite.noupload) is never uploaded
+NOUPLOAD_SUFFIX = '.noupload'
 DEFAULT_TEMP_FOLDER = '/tmp'
 # Stratux local web API that shows the upload counts in the device UI
 DEFAULT_EMS_URL = 'http://localhost/setEMS'
@@ -136,7 +138,11 @@ class SQLiteSyncUploader:
             sqlite_files.extend(self.source_folder.glob(pattern))
         
         sqlite_files = sorted(set(sqlite_files))  # Remove duplicates and sort
-        self.log(f"Found {len(sqlite_files)} local SQLite files")
+        # <name>.sqlite.noupload next to a flight log: the pilot keeps it off
+        # RB-Cloud (roastbeef main/cloudflights.go creates and removes it)
+        private = [f for f in sqlite_files if Path(str(f) + NOUPLOAD_SUFFIX).exists()]
+        sqlite_files = [f for f in sqlite_files if f not in private]
+        self.log(f"Found {len(sqlite_files)} local SQLite files, {len(private)} marked {NOUPLOAD_SUFFIX}")
         
         return sqlite_files
     
